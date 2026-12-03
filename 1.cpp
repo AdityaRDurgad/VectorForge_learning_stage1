@@ -4,9 +4,7 @@
 
 using namespace std;
 int identity=0;
-class vec
-{
-    vec(unsigned int x)
+    vec::vec(unsigned int x)
     {
         n=x;
         if(x==0)
@@ -16,6 +14,7 @@ class vec
         }
         id=identity++;
         v.reserve(x);
+        cout<<"Enter the elements\n";
         for(int i=0;i<n;i++)
         {
             int k;
@@ -23,15 +22,12 @@ class vec
             v.push_back(k);
         }
     }
-};
-class veclist
-{
-    void vecinsert(unsigned int size)
+    void veclist::vecinsert(unsigned int size)
     {
         vec* temp=new vec(size);
         mpp[temp->id]=temp;
     }
-    void vecdel()
+    void veclist::vecdel()
     {
         cout<<"Enter the Id to be deleted\n";
         int n;
@@ -41,82 +37,103 @@ class veclist
             cout<<"Id not found\n";
             return;
         }
-        vec* temp=mpp[n];
         mpp.erase(n);
     }
-};
-class calcdist
-{
-    void euclidean(unsigned int id1, unsigned int id2, veclist* v1)
+    const vec* veclist::getvec(unsigned int id) const
     {
+        auto it = mpp.find(id);
+        if(it==mpp.end())
+            return nullptr;
+        return it->second;
+    }
+    void calcdist::euclidean(unsigned int id1, unsigned int id2, veclist* v1)
+    {
+        const vec* a=v1->getvec(id1);
+        const vec* b=v1->getvec(id2);
         double d=0;
-        int s1=v1->mpp[id1].size(),s2=v1->mpp[id2].size();
-        if(s1!=s2)
+        if(a==nullptr || b==nullptr)
         {
-            cout<<"invalid vectors\n";
+            cout<<"Invalid ids\n";
             return;
         }
-        for(int i=0;i<s1;i++)
+        if((a->n !=b->n))
         {
-            d+=(v1->mpp[id1][i]-v1->mpp[id2][i])*v1->mpp[id1][i]-v1->mpp[id2][i];
+            cout<<"Invalid vectors\n";
+            return;
+        }
+        for(int i=0;i<a->n;i++)
+        {
+            double diff=a->v[i]-b->v[i];
+            d+=diff*diff;
         }
         d=sqrt(d);
         cout<<"Euclidean calcdist is: "<<d<<"\n";
     }
-    void cosine(unsigned int id1, unsigned int id2, veclist* v1)
+    void calcdist::cosine(unsigned int id1, unsigned int id2, veclist* v1)
     {
+        const vec* a=v1->getvec(id1);
+        const vec* b=v1->getvec(id2);
         double d=0;
-        int s1=v1->mpp[id1].size(),s2=v1->mpp[id2].size();
-        if(s1!=s2 || (s1==0 && s2==0))
+        if(a==nullptr || b==nullptr)
         {
-            cout<<"invalid vectors\n";
+            cout<<"Invalid ids\n";
+            return;
+        }
+        if(a->n != b->n)
+        {
+            cout<<"Invalid vectors\n";
             return;
         }
         int num=0,siga=0,sigb=0;
-        for(int i=0;i<s1;i++)
+        for(int i=0;i<a->n;i++)
         {
-            num+=v1->mpp[id1][i]*v1->mpp[id2][i];
-            siga+=v1->mpp[id1]*v1->mpp[id1];
-            sigb+=v1->mpp[id2]*v1->mpp[id2];
+            num += a->v[i] * b->v[i];
+            siga += a->v[i] * a->v[i];
+            sigb += b->v[i] * b->v[i];
+        }
+        if(siga==0 || sigb==0)
+        {
+            cout<<"Cosine distance is undefined for zero vector\n";
+            return;
         }
         siga=sqrt(siga);
         sigb=sqrt(sigb);
-        d=num/(siga*sigb);
+        d=1-num/(siga*sigb);
         cout<<"Cosine calcdist is: "<<d<<"\n";
     }
-    void dot(unsigned int id1, unsigned int id2, veclist* v1)
+    void calcdist::dot(unsigned int id1, unsigned int id2, veclist* v1)
     {
-        double d=0;
-        int s1=v1->mpp[id1].size(),s2=v1->mpp[id2].size();
-        if(s1!=s2 || (s1==0 && s2==0))
-        {
-            cout<<"invalid vectors\n";
-            return;
-        }
-        int num=0,siga=0,sigb=0;
-        for(int i=0;i<s1;i++)
-        {
-            num+=v1->mpp[id1][i]*v1->mpp[id2][i];
-            siga+=v1->mpp[id1]*v1->mpp[id1];
-            sigb+=v1->mpp[id2]*v1->mpp[id2];
-        }
-        d=sqrt(siga+sigb-2*num);
+        const vec* a = v1->getvec(id1);
+        const vec* b = v1->getvec(id2);
+    if (a == nullptr || b == nullptr)
+    {
+        cout << "Invalid ID\n";
+        return;
     }
-};
+    if (a->n != b->n)
+    {
+        cout << "Invalid vectors\n";
+        return;
+    }
+    double d = 0;
+    for (int i = 0; i < a->n; i++)
+    {
+        d += a->v[i] * b->v[i];
+    }
+    d = -d;
+    cout << "Dot product distance is: " << d << "\n";
+    }
 int main()
 {
     veclist* v1 = new veclist();
     calcdist* d1 = new calcdist();
-    int n;
-    do
+    while(true)
     {
         cout<<"Enter 1 to insert\n";
         cout<<"Enter 2 to delete\n";
         cout<<"Enter 3 to find calcdist\n";
         cout<<"Press ctrl+c to stop\n";
-    }
-    while(true);
-    {
+        int n;
         cin>>n;
         switch(n)
         {
