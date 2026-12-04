@@ -1,7 +1,8 @@
 #include<iostream>
 #include"1.hpp"
 #include<cmath>
-
+#include <limits>
+#include <algorithm>
 using namespace std;
 int identity=0;
     vec::vec(unsigned int x)
@@ -17,7 +18,8 @@ int identity=0;
         cout<<"Enter the elements\n";
         for(int i=0;i<n;i++)
         {
-            int k;
+            
+            float k;
             cin>>k;
             v.push_back(k);
         }
@@ -26,18 +28,21 @@ int identity=0;
     {
         vec* temp=new vec(size);
         mpp[temp->id]=temp;
+        cout << "Vector inserted with ID: " << temp->id << "\n";
     }
     void veclist::vecdel()
     {
         cout<<"Enter the Id to be deleted\n";
-        int n;
-        cin>>n;
-        if(!mpp.count(n))
+        int id;
+        cin>>id;
+        auto it=mpp.find(id);
+        if(it==mpp.end())
         {
             cout<<"Id not found\n";
             return;
         }
-        mpp.erase(n);
+        delete it->second;
+        mpp.erase(it);
     }
     const vec* veclist::getvec(unsigned int id) const
     {
@@ -46,132 +51,157 @@ int identity=0;
             return nullptr;
         return it->second;
     }
-    void calcdist::euclidean(unsigned int id1, unsigned int id2, veclist* v1)
+    vector<pair<unsigned int, double>> veclist::search(const vector<float>&query, unsigned int k, const DistanceMetric& metric)
     {
-        const vec* a=v1->getvec(id1);
-        const vec* b=v1->getvec(id2);
+        vector<pair<unsigned int, double>> result;
+        if(k==0 || query.size()==0)
+        return result;
+        for(auto it:mpp)
+        {
+            if(it.second->v.size()!=query.size())
+            continue;
+            result.push_back({it.second->id,metric.calculate(query,it.second->v)});
+        }
+        sort(result.begin(),result.end(),[](const auto& a, const auto& b){return a.second<b.second;});
+        if(result.size()>k)
+        result.resize(k);
+        return result;
+    }
+    double Euclidean::calculate(const vector<float>&a, const vector<float>&b)const
+    {
         double d=0;
-        if(a==nullptr || b==nullptr)
+        for(int i=0;i<a.size();i++)
         {
-            cout<<"Invalid ids\n";
-            return;
-        }
-        if((a->n !=b->n))
-        {
-            cout<<"Invalid vectors\n";
-            return;
-        }
-        for(int i=0;i<a->n;i++)
-        {
-            double diff=a->v[i]-b->v[i];
+            double diff=a[i]-b[i];
             d+=diff*diff;
         }
         d=sqrt(d);
-        cout<<"Euclidean calcdist is: "<<d<<"\n";
+        return d;
     }
-    void calcdist::cosine(unsigned int id1, unsigned int id2, veclist* v1)
+    double Cosine::calculate(const vector<float>& a,const vector<float>& b) const
     {
-        const vec* a=v1->getvec(id1);
-        const vec* b=v1->getvec(id2);
-        double d=0;
-        if(a==nullptr || b==nullptr)
+        double dot = 0, siga = 0, sigb = 0;
+        for (int i = 0; i < a.size(); i++)
         {
-            cout<<"Invalid ids\n";
-            return;
+            dot += a[i] * b[i];
+            siga += a[i] * a[i];
+            sigb += b[i] * b[i];
         }
-        if(a->n != b->n)
+        if (siga == 0 || sigb == 0)
+            return numeric_limits<double>::infinity();
+        return 1.0 - dot / (sqrt(siga) * sqrt(sigb));
+    }
+    double DotProduct::calculate(const vector<float>& a,const vector<float>& b) const
+    {
+        double d = 0;
+        for (int i = 0; i < a.size(); i++)
         {
-            cout<<"Invalid vectors\n";
-            return;
+            d += a[i] * b[i];
         }
-        int num=0,siga=0,sigb=0;
-        for(int i=0;i<a->n;i++)
-        {
-            num += a->v[i] * b->v[i];
-            siga += a->v[i] * a->v[i];
-            sigb += b->v[i] * b->v[i];
-        }
-        if(siga==0 || sigb==0)
-        {
-            cout<<"Cosine distance is undefined for zero vector\n";
-            return;
-        }
-        siga=sqrt(siga);
-        sigb=sqrt(sigb);
-        d=1-num/(siga*sigb);
-        cout<<"Cosine calcdist is: "<<d<<"\n";
-    }
-    void calcdist::dot(unsigned int id1, unsigned int id2, veclist* v1)
-    {
-        const vec* a = v1->getvec(id1);
-        const vec* b = v1->getvec(id2);
-    if (a == nullptr || b == nullptr)
-    {
-        cout << "Invalid ID\n";
-        return;
-    }
-    if (a->n != b->n)
-    {
-        cout << "Invalid vectors\n";
-        return;
-    }
-    double d = 0;
-    for (int i = 0; i < a->n; i++)
-    {
-        d += a->v[i] * b->v[i];
-    }
-    d = -d;
-    cout << "Dot product distance is: " << d << "\n";
+        return -d;
     }
 int main()
 {
-    veclist* v1 = new veclist();
-    calcdist* d1 = new calcdist();
-    while(true)
+    veclist vectors;
+    Euclidean euclidean;
+    Cosine cosine;
+    DotProduct dotProduct;
+
+    while (true)
     {
-        cout<<"Enter 1 to insert\n";
-        cout<<"Enter 2 to delete\n";
-        cout<<"Enter 3 to find calcdist\n";
-        cout<<"Press ctrl+c to stop\n";
-        int n;
-        cin>>n;
-        switch(n)
+        cout << "\n1. Insert vector\n";
+        cout << "2. Delete vector\n";
+        cout << "3. Top-K search\n";
+        cout << "0. Exit\n";
+        cout << "Enter choice: ";
+
+        int choice;
+        if (!(cin >> choice))
+            break;
+
+        switch (choice)
         {
             case 1:
-            cout<<"Enter size of vector\n";
-            int k;
-            cin>>k;
-            v1->vecinsert(k);
-            break;
-            case 2:
-            v1->vecdel();
-            break;
-            case 3:
-            cout<<"Enter 1 for euclidean calcdist\n";
-            cout<<"Enter 2 for cosine calcdist\n";
-            cout<<"Enter 3 for dot product calcdist\n";
-            int m;
-            cin>>m;
-            unsigned int id1,id2;
-            cout<<"Enter the Id1 and Id2\n";
-            cin>>id1>>id2;
-            switch(m)
             {
-                case 1:
-                d1->euclidean(id1,id2,v1);
+                int size;
+                cout << "Enter vector size: ";
+                cin >> size;
+
+                if (size <= 0)
+                {
+                    cout << "Invalid vector size\n";
+                    break;
+                }
+
+                vectors.vecinsert(static_cast<unsigned int>(size));
                 break;
-                case 2:
-                d1->cosine(id1,id2,v1);
-                break;
-                case 3:
-                d1->dot(id1,id2,v1);
-                break;
-                default:
-                cout<<"Invalid entry\n";
             }
-            break;
+
+            case 2:
+            {
+                vectors.vecdel();
+                break;
+            }
+
+            case 3:
+            {
+                int size;
+                cout << "Enter query vector size: ";
+                cin >> size;
+
+                if (size <= 0)
+                {
+                    cout << "Invalid query size\n";
+                    break;
+                }
+
+                vector<float> query(static_cast<size_t>(size));
+                cout << "Enter query elements:\n";
+                for (float& value : query)
+                    cin >> value;
+
+                unsigned int k;
+                cout << "Enter K: ";
+                cin >> k;
+
+                cout << "Choose metric: 1. Euclidean  2. Cosine  3. Dot product\n";
+                int metricChoice;
+                cin >> metricChoice;
+
+                const DistanceMetric* metric = nullptr;
+                switch (metricChoice)
+                {
+                    case 1: metric = &euclidean; break;
+                    case 2: metric = &cosine; break;
+                    case 3: metric = &dotProduct; break;
+                    default:
+                        cout << "Invalid metric choice\n";
+                        break;
+                }
+
+                if (metric == nullptr)
+                    break;
+
+                auto answer = vectors.search(query, k, *metric);
+
+                if (answer.empty())
+                    cout << "No matching vectors found\n";
+                else
+                {
+                    cout << "Top-K results (ID : score):\n";
+                    for (const auto& item : answer)
+                        cout << item.first << " : " << item.second << '\n';
+                }
+                break;
+            }
+
+            case 0:
+                return 0;
+
             default:
-            cout<<"Invalid entry\n";
+                cout << "Invalid choice\n";
         }
     }
+
+    return 0;
 }
